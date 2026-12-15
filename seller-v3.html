@@ -1,0 +1,810 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SELLER X 3.0</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#12121e;
+color:#f5f3ff;
+font:16px system-ui,sans-serif;
+}
+main{
+max-width:600px;
+margin:auto;
+padding:20px 16px 110px;
+}
+h1{
+color:#b49aff;
+letter-spacing:7px;
+font-size:30px;
+margin:5px 0;
+}
+h2{font-size:23px}
+h3{margin-top:0}
+p,small{color:#aaa7bd}
+article{
+background:#1d1d2b;
+border:1px solid #343247;
+border-radius:20px;
+padding:18px;
+margin:12px 0;
+}
+.hero{
+background:linear-gradient(135deg,#36244e,#222136);
+}
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+}
+.grid article{margin:0}
+.big{
+font-size:30px;
+font-weight:700;
+margin:12px 0;
+}
+.green{color:#59e3a5}
+.red{color:#ff7189}
+.yellow{color:#ffd27d}
+button,input,select{
+font:inherit;
+border-radius:12px;
+padding:13px;
+}
+input,select{
+width:100%;
+background:#12121e;
+border:1px solid #45415b;
+color:white;
+margin:6px 0 12px;
+}
+button{
+background:#8559e8;
+border:0;
+color:white;
+font-weight:600;
+width:100%;
+margin:5px 0;
+}
+button:disabled{opacity:.5}
+.secondary{background:#343044}
+.danger{background:#75394a}
+nav{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+background:#1a1927;
+border-top:1px solid #343247;
+display:flex;
+padding:8px 2px calc(10px + env(safe-area-inset-bottom));
+z-index:10;
+}
+nav button{
+background:transparent;
+font-size:11px;
+color:#aaa7bd;
+flex:1;
+padding:6px 0;
+margin:0;
+}
+nav button.active{color:#b49aff}
+nav span{
+display:block;
+font-size:24px;
+margin-bottom:5px;
+}
+.page{display:none}
+.page.active{display:block}
+label{color:#c8c3d9;font-size:14px}
+.notice{
+padding:12px;
+border-radius:12px;
+background:#29243c;
+overflow-wrap:anywhere;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>SELLER X</h1>
+<p>Твой бизнес под контролем · V3.0</p>
+
+<section id="home" class="page active">
+
+<h2 id="welcome">Добро пожаловать!</h2>
+
+<article class="hero">
+<p>Потенциальная прибыль с остатков</p>
+<div id="totalProfit" class="big green">0 ₽</div>
+<small>По введённым товарам</small>
+</article>
+
+<div class="grid">
+<article>
+<small>Товаров</small>
+<div id="productCount" class="big">0</div>
+</article>
+
+<article>
+<small>Остатки</small>
+<div id="stockCount" class="big">0</div>
+</article>
+
+<article>
+<small>Убыточные товары</small>
+<div id="lossCount" class="big red">0</div>
+</article>
+
+<article>
+<small>Мало остатков</small>
+<div id="lowCount" class="big yellow">0</div>
+</article>
+</div>
+
+<article>
+<h3>🔔 Центр уведомлений</h3>
+<div id="alerts">Добавьте первый товар.</div>
+</article>
+
+<button onclick="showPage('products')">
+Добавить товар
+</button>
+
+<button class="secondary" onclick="showPage('profile')">
+Управление магазинами
+</button>
+
+</section>
+
+<section id="products" class="page">
+
+<h2>📦 Мои товары</h2>
+
+<article>
+<h3>Добавить товар</h3>
+
+<label>Название товара</label>
+<input id="pName" maxlength="100" placeholder="Например, бархатная лента">
+
+<label>Артикул</label>
+<input id="pSku" maxlength="80" placeholder="Артикул WB">
+
+<label>Цена продажи, ₽</label>
+<input id="pPrice" type="number" min="0" step="0.01">
+
+<label>Себестоимость, ₽</label>
+<input id="pCost" type="number" min="0" step="0.01">
+
+<label>Комиссия WB, %</label>
+<input id="pCommission" type="number" min="0" max="100" value="25">
+
+<label>Логистика, ₽</label>
+<input id="pLogistics" type="number" min="0" value="50">
+
+<label>Налог, % от цены</label>
+<input id="pTax" type="number" min="0" max="100" value="6">
+
+<label>Реклама и прочие расходы на единицу, ₽</label>
+<input id="pAds" type="number" min="0" value="0">
+
+<label>Остаток, шт.</label>
+<input id="pStock" type="number" min="0" step="1" value="0">
+
+<button onclick="saveProduct()">
+Сохранить товар
+</button>
+</article>
+
+<div id="productList"></div>
+
+</section>
+
+<section id="finance" class="page">
+
+<h2>💰 Финансы</h2>
+
+<article>
+<p>Стоимость остатков по себестоимости</p>
+<div id="capital" class="big">0 ₽</div>
+</article>
+
+<article>
+<p>Потенциальная выручка</p>
+<div id="revenue" class="big">0 ₽</div>
+</article>
+
+<article>
+<p>Расчётная прибыль с остатков</p>
+<div id="financeProfit" class="big green">0 ₽</div>
+</article>
+
+<article>
+<h3>Рентабельность продаж</h3>
+<div id="margin" class="big">0%</div>
+<small>Расчёт по введённым данным, не фактический отчёт WB.</small>
+</article>
+
+</section>
+
+<section id="calculator" class="page">
+
+<h2>🧮 Калькулятор прибыли</h2>
+
+<article>
+
+<label>Цена продажи, ₽</label>
+<input id="cPrice" type="number" min="0" value="500">
+
+<label>Себестоимость, ₽</label>
+<input id="cCost" type="number" min="0" value="100">
+
+<label>Комиссия, %</label>
+<input id="cCommission" type="number" min="0" max="100" value="25">
+
+<label>Логистика, ₽</label>
+<input id="cLogistics" type="number" min="0" value="50">
+
+<label>Налог, % от цены</label>
+<input id="cTax" type="number" min="0" max="100" value="6">
+
+<label>Реклама и прочие расходы, ₽</label>
+<input id="cAds" type="number" min="0" value="20">
+
+<button onclick="calculate()">
+Рассчитать прибыль
+</button>
+
+</article>
+
+<article>
+<p>Прибыль с одной продажи</p>
+<div id="calcProfit" class="big green">0 ₽</div>
+
+<p>Маржинальность</p>
+<div id="calcMargin" class="big">0%</div>
+
+<p>Цена безубыточности</p>
+<div id="breakEven" class="big">0 ₽</div>
+</article>
+
+</section>
+
+<section id="profile" class="page">
+
+<h2>👤 Профиль</h2>
+
+<article>
+
+<div id="authStatus" class="yellow">
+Проверяем авторизацию...
+</div>
+
+<h3 id="userName">Пользователь</h3>
+
+<p id="userPlan">Тариф: FREE · V3.0</p>
+
+<small>Товары пока хранятся на устройстве.</small>
+
+<button onclick="authorize()">
+Проверить авторизацию
+</button>
+
+</article>
+
+<article>
+<h3>🏪 Мои магазины</h3>
+
+<div id="shopList">
+Магазины не загружены.
+</div>
+
+<button class="secondary" onclick="loadShops()">
+Обновить список
+</button>
+
+</article>
+
+<article>
+
+<h3>Добавить магазин</h3>
+
+<label>Название магазина</label>
+
+<input id="shopName" maxlength="100" placeholder="Например, NariArts">
+
+<label>Маркетплейс</label>
+
+<select>
+<option>Wildberries</option>
+</select>
+
+<button id="createShopButton" onclick="createShop()">
+Добавить магазин
+</button>
+
+<div id="shopStatus" class="notice">
+До 3 магазинов на пользователя.
+</div>
+
+</article>
+
+<article>
+<h3>🔐 Подключение Wildberries</h3>
+
+<p>Подключение API станет доступно после завершения проверки безопасности.</p>
+
+<button disabled>
+Подключить API Wildberries
+</button>
+
+<small>Не отправляйте API-токены в чат бота.</small>
+</article>
+
+<article>
+<h3>SELLER X PRO</h3>
+<p>Автоматическая аналитика, отчёты и контроль остатков.</p>
+<small>В разработке</small>
+</article>
+
+</section>
+
+</main>
+
+<nav>
+<button class="active" data-page="home" onclick="showPage('home')">
+<span>🏠</span>Главная
+</button>
+
+<button data-page="products" onclick="showPage('products')">
+<span>📦</span>Товары
+</button>
+
+<button data-page="finance" onclick="showPage('finance')">
+<span>💰</span>Финансы
+</button>
+
+<button data-page="calculator" onclick="showPage('calculator')">
+<span>🧮</span>Расчёт
+</button>
+
+<button data-page="profile" onclick="showPage('profile')">
+<span>👤</span>Профиль
+</button>
+</nav>
+
+<script>
+
+const API="https://seller-x-api.levonegiz.workers.dev";
+
+const tg=window.Telegram?.WebApp;
+
+const el=id=>document.getElementById(id);
+
+let currentUser=null;
+let products=[];
+
+if(tg){
+tg.ready();
+tg.expand();
+}
+
+function money(n){
+return Number(n).toLocaleString("ru-RU",{
+maximumFractionDigits:2
+})+" ₽";
+}
+
+function storageKey(){
+return "seller_x_v3_products_"+(currentUser?.id||"guest");
+}
+
+function readProducts(){
+try{
+const saved=JSON.parse(localStorage.getItem(storageKey())||"[]");
+products=Array.isArray(saved)?saved:[];
+}catch{
+products=[];
+}
+render();
+}
+
+function storeProducts(){
+try{
+localStorage.setItem(storageKey(),JSON.stringify(products));
+}catch{
+alert("Не удалось сохранить товары на устройстве");
+}
+render();
+}
+
+function showPage(name){
+
+document.querySelectorAll(".page").forEach(p=>{
+p.classList.toggle("active",p.id===name);
+});
+
+document.querySelectorAll("nav button").forEach(b=>{
+b.classList.toggle("active",b.dataset.page===name);
+});
+
+window.scrollTo(0,0);
+
+if(name==="profile"&&currentUser){
+loadShops();
+}
+
+}
+
+function number(id){
+return Number(el(id).value||0);
+}
+
+function validNumbers(values){
+return values.every(v=>Number.isFinite(v)&&v>=0);
+}
+
+function profit(p){
+return p.price-p.cost-p.logistics-p.ads
+-p.price*(p.commission+p.tax)/100;
+}
+
+function saveProduct(){
+
+const name=el("pName").value.trim();
+
+if(!name){
+alert("Введите название товара");
+return;
+}
+
+const p={
+id:crypto.randomUUID(),
+name,
+sku:el("pSku").value.trim(),
+price:number("pPrice"),
+cost:number("pCost"),
+commission:number("pCommission"),
+logistics:number("pLogistics"),
+tax:number("pTax"),
+ads:number("pAds"),
+stock:number("pStock")
+};
+
+if(!validNumbers([
+p.price,p.cost,p.commission,p.logistics,
+p.tax,p.ads,p.stock
+])||p.commission>100||p.tax>100||
+!Number.isSafeInteger(p.stock)){
+alert("Проверьте введённые значения");
+return;
+}
+
+products.push(p);
+storeProducts();
+
+el("pName").value="";
+el("pSku").value="";
+el("pStock").value="0";
+
+alert("Товар добавлен");
+
+}
+
+function deleteProduct(id){
+
+if(!confirm("Удалить товар?"))return;
+
+products=products.filter(p=>p.id!==id);
+
+storeProducts();
+
+}
+
+function render(){
+
+let total=0;
+let revenue=0;
+let capital=0;
+let stock=0;
+let loss=0;
+let low=0;
+
+const list=el("productList");
+
+list.replaceChildren();
+
+products.forEach(p=>{
+
+const unitProfit=profit(p);
+
+total+=unitProfit*p.stock;
+revenue+=p.price*p.stock;
+capital+=p.cost*p.stock;
+stock+=p.stock;
+
+if(unitProfit<0)loss++;
+if(p.stock<5)low++;
+
+const card=document.createElement("article");
+
+const title=document.createElement("h3");
+title.textContent=p.name;
+
+const sku=document.createElement("p");
+sku.textContent="Артикул: "+(p.sku||"не указан");
+
+const info=document.createElement("p");
+info.textContent="Цена: "+money(p.price)+
+" · Остаток: "+p.stock+" шт.";
+
+const result=document.createElement("div");
+result.className="big "+(unitProfit<0?"red":"green");
+result.textContent=money(unitProfit)+" / шт.";
+
+const del=document.createElement("button");
+del.className="danger";
+del.textContent="Удалить";
+del.onclick=()=>deleteProduct(p.id);
+
+card.append(title,sku,info,result,del);
+list.append(card);
+
+});
+
+el("totalProfit").textContent=money(total);
+el("totalProfit").className="big "+(total<0?"red":"green");
+
+el("productCount").textContent=products.length;
+el("stockCount").textContent=stock;
+el("lossCount").textContent=loss;
+el("lowCount").textContent=low;
+
+el("capital").textContent=money(capital);
+el("revenue").textContent=money(revenue);
+el("financeProfit").textContent=money(total);
+el("financeProfit").className="big "+(total<0?"red":"green");
+
+el("margin").textContent=
+(revenue>0?total/revenue*100:0).toFixed(1)+"%";
+
+const messages=[];
+
+if(loss)messages.push("Убыточных товаров: "+loss);
+if(low)messages.push("Мало остатков: "+low);
+
+el("alerts").textContent=
+products.length===0?
+"Добавьте первый товар.":
+messages.length?
+messages.join(" · "):
+"Проблем по введённым данным нет.";
+
+}
+
+function calculate(){
+
+const p={
+price:number("cPrice"),
+cost:number("cCost"),
+commission:number("cCommission"),
+logistics:number("cLogistics"),
+tax:number("cTax"),
+ads:number("cAds")
+};
+
+if(!validNumbers(Object.values(p))||
+p.commission>100||p.tax>100){
+alert("Проверьте значения");
+return;
+}
+
+const result=profit(p);
+
+el("calcProfit").textContent=money(result);
+
+el("calcProfit").className=
+"big "+(result<0?"red":"green");
+
+el("calcMargin").textContent=
+(p.price>0?result/p.price*100:0).toFixed(1)+"%";
+
+const factor=1-(p.commission+p.tax)/100;
+
+el("breakEven").textContent=factor>0?
+money(Math.ceil((p.cost+p.logistics+p.ads)/factor*100)/100):
+"Недостижима";
+
+}
+
+async function api(path,data={}){
+
+if(!tg?.initData){
+throw new Error("Откройте приложение через Telegram");
+}
+
+const response=await fetch(API+path,{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+...data,
+initData:tg.initData
+})
+});
+
+const result=await response.json();
+
+if(!response.ok||result.success!==true){
+throw new Error(result.error||"Ошибка сервера");
+}
+
+return result;
+
+}
+
+async function authorize(){
+
+el("authStatus").textContent="Проверяем авторизацию...";
+el("authStatus").className="yellow";
+
+try{
+
+const result=await api("/auth");
+
+currentUser=result.user;
+
+el("authStatus").textContent="🟢 Авторизация подтверждена";
+el("authStatus").className="green";
+
+el("userName").textContent=
+currentUser.first_name||"Пользователь";
+
+el("welcome").textContent=
+"Привет, "+(currentUser.first_name||"селлер")+"!";
+
+el("userPlan").textContent=
+"Тариф: "+(currentUser.plan||"FREE")+" · V3.0";
+
+readProducts();
+
+await loadShops();
+
+}catch(e){
+
+currentUser=null;
+
+el("authStatus").textContent=
+"Авторизация не подтверждена: "+e.message;
+
+el("authStatus").className="red";
+
+el("userName").textContent="Пользователь";
+el("welcome").textContent="Добро пожаловать!";
+el("userPlan").textContent="Тариф не подтверждён";
+
+el("shopList").textContent="Требуется авторизация";
+
+readProducts();
+
+}
+
+}
+
+async function loadShops(){
+
+const list=el("shopList");
+
+if(!currentUser){
+list.textContent="Сначала подтвердите авторизацию";
+return;
+}
+
+list.textContent="Загрузка магазинов...";
+
+try{
+
+const result=await api("/shops");
+
+list.replaceChildren();
+
+if(!result.shops.length){
+list.textContent="У вас пока нет магазинов";
+return;
+}
+
+result.shops.forEach(shop=>{
+
+const card=document.createElement("article");
+
+const title=document.createElement("h3");
+title.textContent=shop.shop_name;
+
+const platform=document.createElement("p");
+platform.textContent="Wildberries · ID "+shop.id;
+
+const status=document.createElement("div");
+
+status.className="yellow";
+
+status.textContent=shop.token_saved?
+"Токен сохранён. API не проверен.":
+"🟡 API пока не подключён";
+
+card.append(title,platform,status);
+list.append(card);
+
+});
+
+}catch(e){
+
+list.textContent="Ошибка: "+e.message;
+
+}
+
+}
+
+async function createShop(){
+
+if(!currentUser){
+alert("Сначала подтвердите авторизацию");
+return;
+}
+
+const name=el("shopName").value.trim();
+
+if(!name||name.length>100){
+alert("Введите название магазина");
+return;
+}
+
+const button=el("createShopButton");
+
+button.disabled=true;
+
+el("shopStatus").textContent="Создаём магазин...";
+
+try{
+
+await api("/shops/create",{
+shop_name:name
+});
+
+el("shopName").value="";
+
+el("shopStatus").textContent=
+"🟢 Магазин успешно создан";
+
+await loadShops();
+
+}catch(e){
+
+el("shopStatus").textContent=
+"Ошибка: "+e.message;
+
+}finally{
+
+button.disabled=false;
+
+}
+
+}
+
+readProducts();
+calculate();
+authorize();
+
+</script>
+
+</body>
+</html>
