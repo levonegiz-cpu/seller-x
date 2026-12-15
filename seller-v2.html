@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SELLER X 2.0</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10101b;color:#f5f5ff;font:15px system-ui}
+main{max-width:600px;margin:auto;padding:20px 16px 110px}
+h1{color:#b49aff;letter-spacing:5px;margin:0}
+h2{font-size:19px}
+small,p,label{color:#aaa5be}
+.card{background:#1c1c2c;border:1px solid #302c45;border-radius:20px;padding:18px;margin:12px 0}
+.hero{background:linear-gradient(135deg,#332352,#1c1c2c)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .card{margin:0}
+.metric{font-size:24px;font-weight:700;margin-top:8px}
+.green{color:#55e6a5}
+.red{color:#ff737f}
+.warning{color:#ffc875}
+input,button{font:inherit;border-radius:12px;padding:13px}
+input{width:100%;background:#12121e;color:white;border:1px solid #45405c;margin:5px 0 12px}
+button{border:0;background:#8b5cf6;color:white;font-weight:600;width:100%;cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;background:#191925;display:flex;padding:10px 4px calc(10px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:#aaa5be;font-size:11px;padding:6px;flex:1}
+nav button.active{color:#b49aff}
+nav span{display:block;font-size:23px}
+.page{display:none}
+.page.active{display:block}
+.danger{background:#482634;margin-top:12px}
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>SELLER X</h1>
+<small>Твой бизнес под контролем · V2.0</small>
+
+<section id="home" class="page active">
+
+<h2 id="welcome">Добро пожаловать!</h2>
+
+<div class="card hero">
+<small>Потенциальная прибыль с остатков</small>
+<div class="metric green" id="totalProfit">0 ₽</div>
+<p>По введённым товарам</p>
+</div>
+
+<div class="grid">
+
+<div class="card">
+Товаров
+<div class="metric" id="totalProducts">0</div>
+</div>
+
+<div class="card">
+Остатки
+<div class="metric" id="totalStock">0</div>
+</div>
+
+<div class="card">
+Убыточные товары
+<div class="metric red" id="lossCount">0</div>
+</div>
+
+<div class="card">
+Мало остатков
+<div class="metric warning" id="lowCount">0</div>
+</div>
+
+</div>
+
+<div class="card">
+<h2>🔔 Центр уведомлений</h2>
+<div id="alerts"></div>
+</div>
+
+<button onclick="show('products')">
+Добавить товар
+</button>
+
+</section>
+
+<section id="products" class="page">
+
+<h2>📦 Мои товары</h2>
+
+<div class="card">
+
+<label>Название
+<input id="name">
+</label>
+
+<label>Артикул WB
+<input id="sku">
+</label>
+
+<div id="productFields"></div>
+
+<label>Остаток, шт.
+<input id="stock" type="number" min="0" step="1" value="50">
+</label>
+
+<button onclick="addProduct()">
+Сохранить товар
+</button>
+
+</div>
+
+<div id="productList"></div>
+
+</section>
+
+<section id="finance" class="page">
+
+<h2>💰 Финансы</h2>
+
+<div class="card">
+Себестоимость остатков
+<div class="metric" id="investment"></div>
+</div>
+
+<div class="card">
+Потенциальная выручка
+<div class="metric" id="revenue"></div>
+</div>
+
+<div class="card">
+Потенциальная прибыль
+<div class="metric green" id="financeProfit"></div>
+</div>
+
+<p>Прогноз продажи всех остатков, не фактические продажи.</p>
+
+</section>
+
+<section id="calculator" class="page">
+
+<h2>🧮 Калькулятор прибыли</h2>
+
+<div class="card">
+<div id="calcFields"></div>
+
+<button onclick="calculate()">
+Рассчитать прибыль
+</button>
+</div>
+
+<div class="card hero">
+Расчётная прибыль с единицы
+<div class="metric" id="calcProfit"></div>
+<p id="calcMargin"></p>
+<p id="calcBreak"></p>
+</div>
+
+<small>
+Укажите актуальные тарифы и все расходы.
+Налог здесь рассчитывается от цены продажи.
+</small>
+
+</section>
+
+<section id="profile" class="page">
+
+<h2>👤 Профиль</h2>
+
+<div class="card">
+
+<p id="authStatus">
+Проверка авторизации...
+</p>
+
+<h2 id="username">Селлер</h2>
+
+<p>Тариф: FREE · V2.0</p>
+<p>Товары хранятся на устройстве.</p>
+
+<button onclick="connectServer()">
+Проверить авторизацию
+</button>
+
+</div>
+
+<div class="card">
+<h2>Wildberries</h2>
+<p>Магазин пока не подключён.</p>
+</div>
+
+</section>
+
+</main>
+
+<nav>
+
+<button class="active" data-page="home" onclick="show('home')">
+<span>🏠</span>Главная
+</button>
+
+<button data-page="products" onclick="show('products')">
+<span>📦</span>Товары
+</button>
+
+<button data-page="finance" onclick="show('finance')">
+<span>💰</span>Финансы
+</button>
+
+<button data-page="calculator" onclick="show('calculator')">
+<span>🧮</span>Расчёт
+</button>
+
+<button data-page="profile" onclick="show('profile')">
+<span>👤</span>Профиль
+</button>
+
+</nav>
+
+<script>
+
+const tg = window.Telegram?.WebApp;
+
+tg?.ready();
+tg?.expand();
+
+const $ = id => document.getElementById(id);
+
+const money = n => n.toLocaleString('ru-RU',{
+maximumFractionDigits:2
+}) + ' ₽';
+
+const fields = [
+['price','Цена продажи, ₽',350],
+['cost','Себестоимость, ₽',100],
+['commission','Комиссия WB, %',25],
+['logistics','Логистика, ₽',50],
+['tax','Налог, % от цены',6],
+['other','Реклама и прочие расходы, ₽',20]
+];
+
+for(const [target,prefix] of [
+['productFields','p'],
+['calcFields','c']
+]){
+for(const [key,label,value] of fields){
+
+const l = document.createElement('label');
+l.textContent = label;
+
+const i = document.createElement('input');
+
+i.id = prefix + key;
+i.type = 'number';
+i.min = '0';
+i.step = 'any';
+i.value = value;
+
+l.append(i);
+$(target).append(l);
+
+}
+}
+
+const storageKey = 'sellerX_v1_' +
+(tg?.initDataUnsafe?.user?.id || 'local');
+
+let products = [];
+
+try{
+
+const a = JSON.parse(
+localStorage.getItem(storageKey) || '[]'
+);
+
+if(Array.isArray(a)) products = a;
+
+}catch{}
+
+function show(page){
+
+document.querySelectorAll('.page').forEach(e =>
+e.classList.toggle('active',e.id === page)
+);
+
+document.querySelectorAll('nav button').forEach(e =>
+e.classList.toggle('active',e.dataset.page === page)
+);
+
+window.scrollTo(0,0);
+
+}
+
+function read(prefix){
+
+return Object.fromEntries(
+fields.map(([k]) => [
+k,
+$(prefix+k).value === ''
+? NaN
+: Number($(prefix+k).value)
+])
+);
+
+}
+
+function valid(p){
+
+return Object.values(p).every(
+v => Number.isFinite(v) && v >= 0
+)
+&& p.commission <= 100
+&& p.tax <= 100;
+
+}
+
+function profit(p){
+
+return p.price
+-p.cost
+-p.logistics
+-p.other
+-p.price*(p.commission+p.tax)/100;
+
+}
+
+function save(){
+
+try{
+
+localStorage.setItem(
+storageKey,
+JSON.stringify(products)
+);
+
+}catch{
+
+alert('Не удалось сохранить данные');
+
+}
+
+render();
+
+}
+
+function addProduct(){
+
+const p = read('p');
+
+p.stock = $('stock').value === ''
+? NaN
+: Number($('stock').value);
+
+if(
+!valid(p)
+|| !Number.isInteger(p.stock)
+|| !$('name').value.trim()
+){
+
+alert('Проверьте название и числа');
+return;
+
+}
+
+products.push({
+
+...p,
+name:$('name').value.trim(),
+sku:$('sku').value.trim(),
+id:Date.now()
+
+});
+
+save();
+
+$('name').value = '';
+$('sku').value = '';
+
+}
+
+function render(){
+
+let total=0;
+let stock=0;
+let loss=0;
+let low=0;
+let invest=0;
+let rev=0;
+
+$('productList').replaceChildren();
+$('alerts').replaceChildren();
+
+for(const p of products){
+
+const pr = profit(p);
+
+total += pr*p.stock;
+stock += p.stock;
+invest += p.cost*p.stock;
+rev += p.price*p.stock;
+
+if(pr<0) loss++;
+if(p.stock<=10) low++;
+
+const card = document.createElement('div');
+card.className = 'card';
+
+const h = document.createElement('h2');
+h.textContent = p.name;
+
+const info = document.createElement('p');
+
+info.textContent =
+'Артикул: '+(p.sku||'—')+
+' | Остаток: '+p.stock;
+
+const v = document.createElement('div');
+
+v.className =
+'metric '+(pr>=0?'green':'red');
+
+v.textContent = money(pr)+' / шт.';
+
+const b = document.createElement('button');
+
+b.className = 'danger';
+b.textContent = 'Удалить';
+
+b.onclick = () => {
+
+if(confirm('Удалить товар?')){
+
+products = products.filter(
+x => x.id !== p.id
+);
+
+save();
+
+}
+
+};
+
+card.append(h,info,v,b);
+
+$('productList').append(card);
+
+if(pr<0 || p.stock<=10){
+
+const a = document.createElement('p');
+
+a.className = 'warning';
+
+a.textContent = p.name+': '+[
+pr<0?'убыточный товар':'',
+p.stock<=10?'мало остатков':''
+].filter(Boolean).join(', ');
+
+$('alerts').append(a);
+
+}
+
+}
+
+for(const [id,v] of Object.entries({
+
+totalProfit:money(total),
+totalProducts:products.length,
+totalStock:stock,
+lossCount:loss,
+lowCount:low,
+investment:money(invest),
+revenue:money(rev),
+financeProfit:money(total)
+
+})){
+
+$(id).textContent = v;
+
+}
+
+if(!$('alerts').children.length){
+
+$('alerts').textContent =
+products.length
+?'Нет обнаруженных проблем.'
+:'Добавьте первый товар.';
+
+}
+
+}
+
+function calculate(){
+
+const p = read('c');
+
+if(!valid(p)){
+
+alert('Проверьте числа');
+return;
+
+}
+
+const pr = profit(p);
+
+$('calcProfit').textContent = money(pr);
+
+$('calcProfit').className =
+'metric '+(pr>=0?'green':'red');
+
+$('calcMargin').textContent =
+'Маржа: '+(
+p.price>0
+?(pr/p.price*100).toFixed(1)+'%'
+:'—'
+);
+
+const rate = 1-(p.commission+p.tax)/100;
+
+$('calcBreak').textContent = rate>0
+
+?'Цена безубыточности: '+money(
+Math.ceil(
+(p.cost+p.logistics+p.other)/rate*100
+)/100
+)
+
+:'Цена безубыточности не определяется';
+
+}
+
+async function connectServer(){
+
+const s = $('authStatus');
+
+s.className = '';
+
+s.textContent = 'Проверка авторизации...';
+
+if(!tg?.initData){
+
+s.textContent =
+'Откройте приложение через Telegram';
+
+return;
+
+}
+
+try{
+
+const r = await fetch(
+
+'https://seller-x-api.levonegiz.workers.dev/auth',
+
+{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({
+initData:tg.initData
+}),
+
+signal:AbortSignal.timeout(15000)
+
+}
+
+);
+
+const d = await r.json();
+
+if(r.ok && d.success){
+
+s.textContent =
+'🟢 Авторизация подтверждена';
+
+s.className = 'green';
+
+$('username').textContent =
+d.user.first_name || 'Селлер';
+
+$('welcome').textContent =
+'Привет, '+(d.user.first_name||'селлер')+'!';
+
+}else{
+
+s.className = 'red';
+
+s.textContent =
+'Ошибка авторизации (HTTP '+r.status+
+'). Откройте приложение заново.';
+
+}
+
+}catch{
+
+s.className = 'red';
+
+s.textContent =
+'Сервер недоступен. Повторите проверку.';
+
+}
+
+}
+
+render();
+calculate();
+connectServer();
+
+</script>
+
+</body>
+</html>
