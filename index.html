@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SELLER X</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10101b;color:#f5f5ff;font:15px system-ui}
+main{max-width:600px;margin:auto;padding:20px 16px 110px}
+h1{color:#b49aff;letter-spacing:5px;margin-bottom:4px}
+h2{font-size:19px}
+small,p{color:#a5a5bb}
+.card{background:#1c1c2c;border:1px solid #302c45;border-radius:20px;padding:18px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{font-size:24px;font-weight:700;margin-top:8px}
+.green{color:#55e6a5}
+.red{color:#ff737f}
+.purple{color:#b49aff}
+input,button{font:inherit;border-radius:12px;padding:13px}
+input{width:100%;background:#12121e;color:white;border:1px solid #45405c;margin:5px 0 12px}
+button{border:0;background:#8b5cf6;color:white;font-weight:600;cursor:pointer;width:100%}
+label{color:#bcb8d0;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#191925;border-top:1px solid #343044;display:flex;padding:10px 4px calc(10px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:#aaa5be;font-size:11px;padding:6px;flex:1}
+nav button.active{color:#b49aff}
+nav span{display:block;font-size:23px;margin-bottom:5px}
+.page{display:none}
+.page.active{display:block}
+.warning{color:#ffc875}
+.hero{background:linear-gradient(135deg,#332352,#1c1c2c)}
+.danger{background:#482634;color:#ff9ca6;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>SELLER X</h1>
+<small>Твой бизнес под контролем · V1.0</small>
+
+<section id="home" class="page active">
+<h2 id="welcome">Добро пожаловать!</h2>
+<div class="card hero">
+<small>Потенциальная прибыль с остатков</small>
+<div class="metric green" id="totalProfit">0 ₽</div>
+<p>По введённым товарам</p>
+</div>
+<div class="grid">
+<div class="card">
+<small>Товаров</small>
+<div class="metric" id="totalProducts">0</div>
+</div>
+<div class="card">
+<small>Остатки</small>
+<div class="metric" id="totalStock">0</div>
+</div>
+<div class="card">
+<small>Убыточные товары</small>
+<div class="metric red" id="lossCount">0</div>
+</div>
+<div class="card">
+<small>Мало остатков</small>
+<div class="metric warning" id="lowCount">0</div>
+</div>
+</div>
+<div class="card">
+<h2>🔔 Центр уведомлений</h2>
+<div id="alerts">Добавьте первый товар.</div>
+</div>
+<button onclick="show('products')">Добавить товар</button>
+</section>
+
+<section id="products" class="page">
+<h2>📦 Мои товары</h2>
+<div class="card">
+<label>Название товара</label>
+<input id="name" placeholder="Например, бархатная лента">
+<label>Артикул</label>
+<input id="sku" placeholder="Артикул WB">
+<label>Цена продажи, ₽</label>
+<input id="price" type="number" min="0" value="350">
+<label>Себестоимость, ₽</label>
+<input id="cost" type="number" min="0" value="100">
+<label>Комиссия WB, %</label>
+<input id="commission" type="number" min="0" max="100" value="25">
+<label>Логистика, ₽</label>
+<input id="logistics" type="number" min="0" value="50">
+<label>Налог, % от цены</label>
+<input id="tax" type="number" min="0" max="100" value="6">
+<label>Реклама и прочие расходы на единицу, ₽</label>
+<input id="other" type="number" min="0" value="20">
+<label>Остаток, шт.</label>
+<input id="stock" type="number" min="0" value="50">
+<button onclick="addProduct()">Сохранить товар</button>
+</div>
+<div id="productList"></div>
+</section>
+
+<section id="calculator" class="page">
+<h2>🧮 Калькулятор прибыли</h2>
+<div class="card">
+<label>Цена продажи, ₽</label>
+<input id="cp" type="number" min="0" value="350">
+<label>Себестоимость, ₽</label>
+<input id="cc" type="number" min="0" value="100">
+<label>Комиссия WB, %</label>
+<input id="cm" type="number" min="0" max="100" value="25">
+<label>Логистика, ₽</label>
+<input id="cl" type="number" min="0" value="50">
+<label>Налог, % от цены</label>
+<input id="ct" type="number" min="0" max="100" value="6">
+<label>Реклама и прочие расходы, ₽</label>
+<input id="ca" type="number" min="0" value="20">
+<button onclick="calculate()">Рассчитать прибыль</button>
+</div>
+<div class="card hero">
+<small>Расчётная прибыль с единицы</small>
+<div class="metric" id="calcProfit">0 ₽</div>
+<p id="calcMargin"></p>
+<p id="calcBreak"></p>
+</div>
+<small>Расчёт предварительный. Укажите все расходы и актуальные тарифы самостоятельно.</small>
+</section>
+
+<section id="finance" class="page">
+<h2>💰 Финансы</h2>
+<div class="card">
+<small>Себестоимость остатков</small>
+<div class="metric" id="investment">0 ₽</div>
+</div>
+<div class="card">
+<small>Потенциальная выручка</small>
+<div class="metric purple" id="revenue">0 ₽</div>
+</div>
+<div class="card">
+<small>Потенциальная прибыль</small>
+<div class="metric green" id="financeProfit">0 ₽</div>
+</div>
+<p>Прогноз при продаже всех введённых остатков, не фактические продажи.</p>
+</section>
+
+<section id="profile" class="page">
+<h2>👤 Профиль</h2>
+<div class="card">
+<h2 id="username">Селлер</h2>
+<p>Тариф: FREE</p>
+<p>Версия: 1.0</p>
+<p>Хранение: на устройстве</p>
+</div>
+<div class="card">
+<h2>Подключение Wildberries</h2>
+<p>Магазин пока не подключён.</p>
+<button onclick="alert('Подключение появится после настройки защищённого сервера')">Подключить WB</button>
+</div>
+<div class="card">
+<h2>SELLER X</h2>
+<p>Управляй бизнесом. Увеличивай прибыль.</p>
+</div>
+</section>
+</main>
+
+<nav>
+<button class="active" data-page="home" onclick="show('home')"><span>🏠</span>Главная</button>
+<button data-page="products" onclick="show('products')"><span>📦</span>Товары</button>
+<button data-page="finance" onclick="show('finance')"><span>💰</span>Финансы</button>
+<button data-page="calculator" onclick="show('calculator')"><span>🧮</span>Расчёт</button>
+<button data-page="profile" onclick="show('profile')"><span>👤</span>Профиль</button>
+</nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const user=tg?.initDataUnsafe?.user;
+const $=id=>document.getElementById(id);
+const num=id=>Number($(id).value);
+const money=n=>n.toLocaleString('ru-RU',{
+maximumFractionDigits:2
+})+' ₽';
+
+if(user){
+$('welcome').textContent='Привет, '+user.first_name+'!';
+$('username').textContent=user.first_name;
+}
+
+const storageKey='sellerX_v1_'+(user?.id||'local');
+let products=[];
+try{
+products=JSON.parse(localStorage.getItem(storageKey)||'[]');
+if(!Array.isArray(products))products=[];
+}catch(e){products=[]}
+
+function show(page){
+document.querySelectorAll('.page').forEach(el=>{
+el.classList.toggle('active',el.id===page);
+});
+document.querySelectorAll('nav button').forEach(el=>{
+el.classList.toggle('active',el.dataset.page===page);
+});
+window.scrollTo(0,0);
+}
+
+function profit(p){
+return p.price-p.cost-p.logistics-p.other-
+p.price*(p.commission+p.tax)/100;
+}
+
+function valid(p){
+return Object.values(p).every(v=>Number.isFinite(v)&&v>=0)
+&&p.commission<=100&&p.tax<=100;
+}
+
+function save(){
+try{
+localStorage.setItem(storageKey,JSON.stringify(products));
+}catch(e){
+alert('Не удалось сохранить данные на устройстве');
+}
+render();
+}
+
+function addProduct(){
+const p={
+price:num('price'),
+cost:num('cost'),
+commission:num('commission'),
+logistics:num('logistics'),
+tax:num('tax'),
+other:num('other'),
+stock:num('stock')
+};
+if(!$('name').value.trim()){
+alert('Введите название товара');
+return;
+}
+if(!valid(p)||!Number.isInteger(p.stock)){
+alert('Проверьте введённые числа');
+return;
+}
+products.push({
+...p,
+name:$('name').value.trim(),
+sku:$('sku').value.trim(),
+id:Date.now()
+});
+save();
+$('name').value='';
+$('sku').value='';
+tg?.HapticFeedback?.notificationOccurred('success');
+}
+
+function removeProduct(id){
+if(confirm('Удалить товар?')){
+products=products.filter(p=>p.id!==id);
+save();
+}
+}
+
+function render(){
+let total=0,stock=0,loss=0,low=0,invest=0,rev=0;
+$('productList').replaceChildren();
+$('alerts').replaceChildren();
+
+products.forEach(p=>{
+const pr=profit(p);
+total+=pr*p.stock;
+stock+=p.stock;
+invest+=p.cost*p.stock;
+rev+=p.price*p.stock;
+if(pr<0)loss++;
+if(p.stock<=10)low++;
+
+const card=document.createElement('div');
+card.className='card';
+
+const title=document.createElement('h2');
+title.textContent=p.name;
+card.append(title);
+
+const info=document.createElement('p');
+info.textContent='Артикул: '+(p.sku||'—')+
+' | Остаток: '+p.stock+' шт.';
+card.append(info);
+
+const value=document.createElement('div');
+value.className='metric '+(pr>=0?'green':'red');
+value.textContent=money(pr)+' / шт.';
+card.append(value);
+
+const del=document.createElement('button');
+del.className='danger';
+del.textContent='Удалить';
+del.onclick=()=>removeProduct(p.id);
+card.append(del);
+$('productList').append(card);
+
+if(pr<0||p.stock<=10){
+const alert=document.createElement('p');
+alert.className='warning';
+alert.textContent=p.name+': '+
+[pr<0?'убыточный товар':'',
+p.stock<=10?'мало остатков':'']
+.filter(Boolean).join(', ');
+$('alerts').append(alert);
+}
+});
+
+$('totalProfit').textContent=money(total);
+$('totalProducts').textContent=products.length;
+$('totalStock').textContent=stock;
+$('lossCount').textContent=loss;
+$('lowCount').textContent=low;
+$('investment').textContent=money(invest);
+$('revenue').textContent=money(rev);
+$('financeProfit').textContent=money(total);
+
+if(!$('alerts').children.length){
+$('alerts').textContent=products.length?
+'Нет обнаруженных проблем.':
+'Добавьте первый товар.';
+}
+}
+
+function calculate(){
+const p={
+price:num('cp'),
+cost:num('cc'),
+commission:num('cm'),
+logistics:num('cl'),
+tax:num('ct'),
+other:num('ca')
+};
+if(!valid(p)){
+alert('Проверьте введённые числа');
+return;
+}
+const pr=profit(p);
+$('calcProfit').textContent=money(pr);
+$('calcProfit').className='metric '+(pr>=0?'green':'red');
+$('calcMargin').textContent='Маржа: '+
+(p.price>0?(pr/p.price*100).toFixed(1)+'%':'—');
+
+const rate=1-(p.commission+p.tax)/100;
+$('calcBreak').textContent=rate>0?
+'Цена безубыточности: '+money(
+Math.ceil((p.cost+p.logistics+p.other)/rate*100)/100
+):
+'Цена безубыточности не определяется';
+}
+
+render();
+calculate();
+</script>
+</body>
+</html>
